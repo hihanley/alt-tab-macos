@@ -24,7 +24,7 @@ class LicenseManager {
         )
     }()
 
-    static let trialDuration = 14
+    static let trialDuration = 365 * 8
     private static let revalidationInterval: TimeInterval = 30 * 24 * 60 * 60 // 30 days
     static let keychainKeyAccount = "licenseKey"
     static let keychainInstanceAccount = "instanceId"
