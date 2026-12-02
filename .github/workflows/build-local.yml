@@ -1,0 +1,58 @@
+name: Build local Release
+
+# Build-only counterpart to ci_cd.yml: no secrets, no notarization, no release.
+# Push to the build-local branch (or run manually once this is on the default branch)
+# and download the AltTab.app zip from the run's artifacts.
+
+on:
+  push:
+    branches: [build-local]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # GitHub-hosted macOS 26 image. Default Xcode 26.6 ships the macOS 26 SDK this
+    # project needs (NSGlassEffectView, SCScreenshotConfiguration, etc.).
+    # If the compiler rejects current master, switch to the xcode-27 preview image.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep macosx
+
+      - name: Configure local build
+        run: |
+          cat > config/local.xcconfig <<'EOF'
+          CURRENT_PROJECT_VERSION = 11.10.2
+          APPCENTER_SECRET = 00000000-0000-0000-0000-000000000000
+          CODE_SIGN_IDENTITY[config=Release] = -
+          OTHER_CODE_SIGN_FLAGS[config=Release] = --deep --options runtime
+          EOF
+
+      - name: Check generated illustrations
+        run: python3 scripts/assets/compile_illustrations.py --check
+
+      - name: Build Release
+        run: |
+          xcodebuild \
+            -project alt-tab-macos.xcodeproj \
+            -scheme Release \
+            -derivedDataPath DerivedData
+
+      - name: Package
+        run: |
+          ditto -c -k --keepParent \
+            DerivedData/Build/Products/Release/AltTab.app \
+            AltTab-local.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AltTab-local
+          path: AltTab-local.zip
+          if-no-files-found: error
