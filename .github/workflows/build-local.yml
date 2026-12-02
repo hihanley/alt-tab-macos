@@ -16,8 +16,11 @@ jobs:
   build:
     # GitHub-hosted macOS 26 image. Default Xcode 26.6 ships the macOS 26 SDK this
     # project needs (NSGlassEffectView, SCScreenshotConfiguration, etc.).
+    # Use the Intel image: the arm64 macos-26 pool has had long acquisition failures
+    # (job cancelled after 15m with runner_id 0 and zero steps). Release builds
+    # ARCHS_STANDARD, so this still produces a universal arm64 + x86_64 app.
     # If the compiler rejects current master, switch to the xcode-27 preview image.
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
